@@ -2279,6 +2279,23 @@ static const struct samsung_pin_bank_data gs201_pin_hsi2ufs[] = {
 	GS101_PIN_BANK_EINTG(2, 0x0, "gph3", 0x00, 0x00),
 };
 
+/* EINT19 is reserved in the PMU, but absent from the GPIO and GIC banks. */
+static int __init gs201_alive_wkup_init(struct samsung_pinctrl_drv_data *d)
+{
+	static const u8 bases[] __initconst = { 0, 8, 15, 20, 24, 28, 35, 43 };
+
+	static_assert(ARRAY_SIZE(bases) == ARRAY_SIZE(gs201_pin_alive));
+	return exynos_eint_wkup_init_banks(d, bases);
+}
+
+static int __init gs201_far_alive_wkup_init(struct samsung_pinctrl_drv_data *d)
+{
+	static const u8 bases[] __initconst = { 45, 53, 57, 65 };
+
+	static_assert(ARRAY_SIZE(bases) == ARRAY_SIZE(gs101_pin_far_alive));
+	return exynos_eint_wkup_init_banks(d, bases);
+}
+
 /*
  * FAR_ALIVE, GSACORE, GSACTRL, PERIC1 and HSI1 have the same bank layout as
  * on gs101. ALIVE (gpa2 has four pins), PERIC0 (gpp19 has five pins) and
@@ -2289,7 +2306,7 @@ static const struct samsung_pin_ctrl gs201_pin_ctrl[] __initconst = {
 		/* pin banks of gs201 pin-controller (ALIVE) */
 		.pin_banks	= gs201_pin_alive,
 		.nr_banks	= ARRAY_SIZE(gs201_pin_alive),
-		.eint_wkup_init = exynos_eint_wkup_init,
+		.eint_wkup_init = gs201_alive_wkup_init,
 		.suspend	= gs101_pinctrl_suspend,
 		.resume		= gs101_pinctrl_resume,
 		.retention_data = &no_retention_data,
@@ -2297,7 +2314,7 @@ static const struct samsung_pin_ctrl gs201_pin_ctrl[] __initconst = {
 		/* pin banks of gs201 pin-controller (FAR_ALIVE) */
 		.pin_banks	= gs101_pin_far_alive,
 		.nr_banks	= ARRAY_SIZE(gs101_pin_far_alive),
-		.eint_wkup_init = exynos_eint_wkup_init,
+		.eint_wkup_init = gs201_far_alive_wkup_init,
 		.suspend	= gs101_pinctrl_suspend,
 		.resume		= gs101_pinctrl_resume,
 		.retention_data = &no_retention_data,

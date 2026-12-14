@@ -783,13 +783,11 @@ out:
 	chained_irq_exit(chip, desc);
 }
 
-static int eint_num;
-/*
- * exynos_eint_wkup_init() - setup handling of external wakeup interrupts.
- * @d: driver data of samsung pinctrl driver.
- */
-__init int exynos_eint_wkup_init(struct samsung_pinctrl_drv_data *d)
+/* Optional per-bank PMU wake bits for non-contiguous EINT layouts. */
+int __init exynos_eint_wkup_init_banks(struct samsung_pinctrl_drv_data *d,
+				       const u8 *bases)
 {
+	static int eint_num;
 	struct device *dev = d->dev;
 	struct device_node *wkup_np __free(device_node) = NULL;
 	struct device_node *np;
@@ -853,8 +851,12 @@ __init int exynos_eint_wkup_init(struct samsung_pinctrl_drv_data *d)
 			return -ENXIO;
 		}
 
-		bank->eint_num = eint_num;
-		eint_num = eint_num + bank->nr_pins;
+		if (bases) {
+			bank->eint_num = bases[i];
+		} else {
+			bank->eint_num = eint_num;
+			eint_num += bank->nr_pins;
+		}
 
 		if (!fwnode_property_present(bank->fwnode, "interrupts")) {
 			bank->eint_type = EINT_TYPE_WKUP_MUX;
@@ -911,6 +913,11 @@ __init int exynos_eint_wkup_init(struct samsung_pinctrl_drv_data *d)
 	}
 
 	return 0;
+}
+
+int __init exynos_eint_wkup_init(struct samsung_pinctrl_drv_data *d)
+{
+	return exynos_eint_wkup_init_banks(d, NULL);
 }
 
 static void exynos_set_wakeup(struct samsung_pin_bank *bank)
